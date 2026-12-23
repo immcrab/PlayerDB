@@ -33,14 +33,14 @@ form.addEventListener("change", (event) => {
   query.placeholder = field.placeholder;
 });
 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
+/** Shows players that match `params`, or the first players when it is empty. */
+async function showPlayers(params) {
+  const listing = !params;
   const thisSearch = ++latestSearch;
-  status.textContent = "Searching…";
+  status.textContent = listing ? "Loading…" : "Searching…";
   results.hidden = true;
   try {
-    const params = new URLSearchParams({ [form.elements.field.value]: query.value });
-    const { players, more } = await getJson(`/api/players?${params}`);
+    const { players, more } = await getJson(`/api/players?${params ?? ""}`);
     if (thisSearch !== latestSearch) return;
 
     results.tBodies[0].replaceChildren(...players.map((player) => {
@@ -50,12 +50,23 @@ form.addEventListener("submit", async (event) => {
       return row;
     }));
     results.hidden = players.length === 0;
-    if (players.length === 0) status.textContent = "No match. This player may not be recorded yet.";
+    if (listing) {
+      if (players.length === 0) status.textContent = "No players yet.";
+      else if (more) status.textContent = `First ${players.length} players by name. Search or download to see the rest.`;
+      else status.textContent = "All players by name";
+    } else if (players.length === 0) status.textContent = "No match. This player may not be recorded yet.";
     else if (more) status.textContent = `First ${players.length} matches. Type more to narrow it down.`;
     else status.textContent = players.length === 1 ? "1 match" : `${players.length} matches`;
   } catch (error) {
     if (thisSearch === latestSearch) status.textContent = error.message || "Search failed. Try again.";
   }
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showPlayers(new URLSearchParams({ [form.elements.field.value]: query.value }));
 });
+
+showPlayers();
 
 loadStats().catch(() => { $("updated").textContent = "Unavailable"; });

@@ -218,6 +218,18 @@ test("removed players disappear and stay out", async () => {
   assert.ok(!published().some((record) => record.user_id === userId));
 });
 
+test("a new player counts and is listed before any sync", async () => {
+  const stats = async () => (await fetch(`${BASE}/api/stats`)).json();
+  const { total } = await stats();
+  await submit([player(300, "AAFIRST")]);
+  assert.equal((await stats()).total, total + 1);
+  const listed = (await (await fetch(`${BASE}/api/players`)).json()).players;
+  assert.deepEqual(listed[0], player(300, "AAFIRST"));
+  await submit([player(300, "AARENAMED")]);
+  assert.equal((await stats()).total, total + 1);
+  await sync();
+});
+
 test("search, stats and downloads", async () => {
   const find = async (params) => (await fetch(`${BASE}/api/players?${params}`)).json();
   assert.deepEqual((await find(`user_id=${player(2).user_id.toLowerCase()}`)).players, [player(2)]);

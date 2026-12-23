@@ -101,11 +101,13 @@ async function search(request, env, url) {
   if (!(await env.SEARCH_LIMIT.limit({ key: clientKey(request) })).success) {
     return json({ error: "Too many searches. Try again in a minute." }, 429, { "Retry-After": "60" });
   }
+  // Without a query, the same range covers every player, so the first page is returned.
+  const listing = !url.searchParams.has("user_id") && !url.searchParams.has("username");
   const byId = url.searchParams.has("user_id");
   const column = byId ? "user_id" : "username";
   const raw = url.searchParams.get(column) ?? "";
   const query = byId ? normalizeUserId(raw).slice(0, 16) : normalizeUsername(raw);
-  if (!/^[0-9A-Z]{2,}$/.test(query)) {
+  if (!listing && !/^[0-9A-Z]{2,}$/.test(query)) {
     return json({ error: "Enter at least 2 letters or digits." }, 400);
   }
   // Range form of a prefix match, so the index is used. "~" sorts after every allowed character.
@@ -119,11 +121,11 @@ async function search(request, env, url) {
 
 async function stats(env) {
   const row = await env.DB.prepare(
-    `SELECT published_total AS total, published_at AS updated_at,
+    `SELECT total, published_at AS updated_at,
             (SELECT COUNT(*) FROM contributors) AS contributors
      FROM sync_state WHERE id = 1`,
   ).first();
-  return json(row, 200, { "Cache-Control": "public, max-age=60" });
+  return json(row, 200, { "Cache-Control": "public, max-age=15" });
 }
 
 /** Passes the published file through, because browsers ignore `download` on cross-origin links. */
