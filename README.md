@@ -1,12 +1,12 @@
 # PlayerDB
 
-A community database of Gorilla Tag player IDs and usernames. People who install the mod and opt in add the
+A community database of Gorilla Tag player IDs and usernames. People who install the mod add the
 players they meet in public lobbies. It does not contain every Gorilla Tag player.
 
 - **Website and search:** https://playerdb.imcrabfr.workers.dev
 - **Data:** [`database/players.json`](database/players.json) and [`database/players.csv`](database/players.csv)
 - **Total and last update:** the newest `Update database: N players` commit, or the website
-- **Mod version:** 1.0.0
+- **Mod version:** 1.1.0
 
 Each record holds two fields, and each `user_id` appears once:
 
@@ -21,10 +21,11 @@ You need Gorilla Tag for PC and [BepInEx 5](https://github.com/BepInEx/BepInEx/r
 1. Install BepInEx into the Gorilla Tag folder and start the game once.
 2. Download `PlayerDB.zip` from [Releases](https://github.com/immcrab/PlayerDB/releases/latest).
 3. Unzip it into the Gorilla Tag folder. You should get `BepInEx/plugins/PlayerDB/PlayerDB.dll`.
-4. Start the game. A PlayerDB panel opens on the **desktop window**, not inside the headset. Choose there.
+4. Start the game and join a lobby. That is all: the mod shares the players you meet from then on.
 
-Press **F8** on the desktop to open the panel again. It shows the server status, the number of records waiting and
-sent, and buttons to clear unsent records or stop contributing.
+On the first start a panel on the **desktop window**, not inside the headset, says that contributing is on. Press
+**F8** to open it again. It shows the server status, the number of records waiting and sent, and buttons to clear
+unsent records or turn PlayerDB off.
 
 If no panel appears, set `HideManagerGameObject = true` in `BepInEx/config/BepInEx.cfg` and check
 `BepInEx/LogOutput.log` for a PlayerDB line.
@@ -34,7 +35,7 @@ To uninstall, delete `BepInEx/plugins/PlayerDB`, `BepInEx/config/com.playerdb.go
 
 ## What is collected
 
-Nothing, until you choose **Yes, contribute**. After that:
+**Installing the mod turns contributing on.** While it is on:
 
 | Data | Where it goes |
 | --- | --- |
@@ -43,7 +44,7 @@ Nothing, until you choose **Yes, contribute**. After that:
 | Your IP address | Kept on the server until the next day for the daily limit, never published |
 
 Your own player ID, lobby codes, times, voice and position are not collected. Private lobbies are skipped. Records
-wait in `PlayerDB.pending.json` while you are offline. Stopping deletes the ones that were not sent.
+wait in `PlayerDB.pending.json` while you are offline. Turning PlayerDB off deletes the ones that were not sent.
 
 **To have a record removed**, open an issue with the player ID. It is deleted and blocked from being added again.
 Older commits still contain it unless the repository history is rewritten.
@@ -99,7 +100,7 @@ redistributed.
 
 ```
 mod/package.ps1
-gh release create v1.0.0 dist/PlayerDB.zip --title "PlayerDB 1.0.0"
+gh release create v1.1.0 dist/PlayerDB.zip --title "PlayerDB 1.1.0"
 ```
 
 Change the version in both `mod/PlayerDB.csproj` and `mod/Plugin.cs`.
