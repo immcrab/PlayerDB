@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PlayerDB: Gorilla Tag player database</title>
+  <meta name="description" content="Search and download a community database of Gorilla Tag player IDs and usernames.">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#search">Skip to search</a>
+
+  <header class="wrap top">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">PlayerDB</a>
+    <nav aria-label="Main">
+      <a href="#download">Download</a>
+      <a href="#mod">Get the mod</a>
+      <a href="https://github.com/immcrab/PlayerDB">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section id="search">
+      <h1>Look up a Gorilla Tag player</h1>
+      <form id="search-form" role="search">
+        <fieldset>
+          <legend>Search by</legend>
+          <label><input type="radio" name="field" value="username" checked> Username</label>
+          <label><input type="radio" name="field" value="user_id"> Player ID</label>
+        </fieldset>
+        <div class="field">
+          <label class="hidden" for="query" id="query-label">Username</label>
+          <input id="query" type="search" minlength="2" maxlength="32" required autocomplete="off"
+            spellcheck="false" placeholder="Start of a username">
+          <button type="submit">Search</button>
+        </div>
+      </form>
+      <p id="status" role="status"></p>
+      <table id="results" hidden>
+        <thead><tr><th scope="col">Username</th><th scope="col">Player ID</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <dl class="stats">
+      <div><dt>Unique players</dt><dd id="total">–</dd></div>
+      <div><dt>Contributors</dt><dd id="contributors">–</dd></div>
+      <div><dt>Last update</dt><dd id="updated">–</dd></div>
+    </dl>
+
+    <section id="download" class="split">
+      <h2>Download the database</h2>
+      <div>
+        <p>Both files hold the same records: one player ID and its latest known username per player.
+          They cover players that contributors have met, not every Gorilla Tag player.</p>
+        <p class="actions">
+          <a class="button" href="/download/players.json" download>Download JSON</a>
+          <a class="button" href="/download/players.csv" download>Download CSV</a>
+        </p>
+      </div>
+    </section>
+
+    <section id="mod" class="split">
+      <h2>Get the mod</h2>
+      <div>
+        <p>For Gorilla Tag on PC, with BepInEx 5. Unzip it into your game folder and start the game.</p>
+        <p class="actions">
+          <a class="button primary" href="https://github.com/immcrab/PlayerDB/releases/latest/download/PlayerDB.zip">Download mod</a>
+          <a href="https://github.com/immcrab/PlayerDB#install-the-mod">Install guide</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="split">
+      <h2>How contributions work</h2>
+      <ol>
+        <li>The mod asks first. Nothing is collected until you choose to contribute.</li>
+        <li>In public lobbies it notes the player ID and username of the other players. Private lobbies are skipped.</li>
+        <li>It sends new records to the PlayerDB server, or keeps them on your PC until you are online.</li>
+        <li>The server checks each record. A known ID is never added twice; a new username replaces the old one.</li>
+        <li>Changes are published to GitHub about every 15 minutes.</li>
+      </ol>
+    </section>
+
+    <section class="split">
+      <h2>Remove a record</h2>
+      <p>Open a <a href="https://github.com/immcrab/PlayerDB/issues">GitHub issue</a> with the player ID.
+        It is taken out of the database and blocked from being added again.</p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.</p>
+  </footer>
+</body>
+</html>

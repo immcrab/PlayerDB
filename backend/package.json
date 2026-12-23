@@ -1,0 +1,14 @@
+{
+  "name": "playerdb-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply playerdb --local && wrangler dev",
+    "test": "node --test",
+    "deploy": "wrangler d1 migrations apply playerdb --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.139.0"
+  }
+}

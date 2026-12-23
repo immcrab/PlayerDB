@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>PlayerDB</AssemblyName>
+    <RootNamespace>PlayerDB</RootNamespace>
+    <Version>1.0.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <DebugType>none</DebugType>
+    <!-- Override with -p:GamePath="..." or in PlayerDB.csproj.user. -->
+    <GamePath>C:\Program Files (x86)\Steam\steamapps\common\Gorilla Tag</GamePath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(GamePath)\BepInEx\core\BepInEx.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="PhotonRealtime" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\PhotonRealtime.dll" Private="false" />
+    <Reference Include="Unity.Collections" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\Unity.Collections.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(GamePath)\Gorilla Tag_Data\Managed\UnityEngine.IMGUIModule.dll" Private="false" />
+  </ItemGroup>
+</Project>
