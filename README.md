@@ -4,7 +4,8 @@ A community database of Gorilla Tag player IDs and usernames. People who install
 players they meet in public lobbies. It does not contain every Gorilla Tag player.
 
 - **Website and search:** https://playerdb.imcrabfr.workers.dev
-- **Data:** [`database/players.json`](database/players.json) and [`database/players.csv`](database/players.csv)
+- **Live files:** [raw JSON](https://playerdb.imcrabfr.workers.dev/raw/players.json) and [raw CSV](https://playerdb.imcrabfr.workers.dev/raw/players.csv)
+- **Copy in this repository:** [`database/players.json`](database/players.json) and [`database/players.csv`](database/players.csv)
 - **Total and last update:** the newest `Update database: N players` commit, or the website
 - **Mod version:** 1.1.0
 
@@ -117,4 +118,5 @@ offline handling and uploads. Reading players from a live lobby has to be checke
 
 ## License
 
-[MIT](LICENSE). This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.
+[MIT](LICENSE). The website bundles Roboto, Roboto Slab and Roboto Mono from Google Fonts, which keep their own open
+licenses. This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.

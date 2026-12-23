@@ -44,9 +44,6 @@ const githubServer = createServer(async (request, response) => {
     response.end(typeof value === "string" ? value : JSON.stringify(value));
   };
 
-  if (request.url.startsWith("/immcrab/PlayerDB/main/database/")) {
-    return reply(200, github.file(request.url.split("/main/")[1]));
-  }
   github.requests++;
   if (request.headers.authorization !== "Bearer test-token") return reply(401, {});
   if (github.failNext) {
@@ -101,7 +98,7 @@ before(async () => {
     [WRANGLER, "d1", "migrations", "apply", "playerdb", "--local", "--persist-to", state], { cwd: CWD });
   worker = spawn(process.execPath, [
     WRANGLER, "dev", "--port", PORT, "--ip", "127.0.0.1", "--persist-to", state, "--test-scheduled",
-    "--var", `GITHUB_API:${fake}`, "--var", `GITHUB_RAW:${fake}`, "--var", "GITHUB_TOKEN:test-token",
+    "--var", `GITHUB_API:${fake}`, "--var", "GITHUB_TOKEN:test-token",
   ], { cwd: CWD, stdio: process.env.DEBUG ? "inherit" : "ignore" });
   for (let attempt = 0; ; attempt++) {
     try {
@@ -230,22 +227,45 @@ test("a new player counts and is listed before any sync", async () => {
   await sync();
 });
 
-test("search, stats and downloads", async () => {
+test("search, stats, raw files and downloads", async () => {
   const find = async (params) => (await fetch(`${BASE}/api/players?${params}`)).json();
-  assert.deepEqual((await find(`user_id=${player(2).user_id.toLowerCase()}`)).players, [player(2)]);
-  assert.deepEqual((await find("username=name20")).players, [player(200)]);
-  assert.equal((await fetch(`${BASE}/api/players?username=a`)).status, 400);
+  assert.deepEqual((await find(`by=user_id&q=${player(2).user_id.toLowerCase()}`)).players, [player(2)]);
+  assert.deepEqual((await find("q=name20")).players, [player(200)]);
+  assert.deepEqual((await find("q=!!")).players, []);
 
   const stats = await (await fetch(`${BASE}/api/stats`)).json();
   assert.equal(stats.total, published().length);
   assert.equal(stats.contributors, sql("SELECT COUNT(*) AS n FROM contributors")[0].n);
   assert.ok(Date.parse(stats.updated_at));
 
-  const download = await fetch(`${BASE}/download/players.json`);
-  assert.match(download.headers.get("Content-Disposition"), /attachment/);
-  assert.deepEqual(await download.json(), published());
-  assert.match(await (await fetch(`${BASE}/download/players.csv`)).text(), /^user_id,username\n/);
+  const raw = await fetch(`${BASE}/raw/players.json`);
+  assert.equal(raw.headers.get("Content-Disposition"), null);
+  assert.deepEqual(await raw.json(), published());
+  assert.match((await fetch(`${BASE}/raw/players.csv`)).headers.get("Content-Type"), /^text\/plain/);
+  const download = await fetch(`${BASE}/download/players.csv`);
+  assert.equal(download.headers.get("Content-Disposition"), 'attachment; filename="players.csv"');
+  assert.equal(await download.text(), github.file("database/players.csv"));
+  assert.equal((await fetch(`${BASE}/raw/other.json`)).status, 404);
   assert.match(await (await fetch(BASE)).text(), /PlayerDB/);
+});
+
+test("scrolling through pages shows every player once, in order", async () => {
+  // Many players share one name, so a page break falls between equal names.
+  sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 350)
+       INSERT INTO players SELECT printf('C%015X', i), 'SAMENAME' FROM n`);
+  const total = sql("SELECT COUNT(*) AS n FROM players")[0].n;
+  for (const by of ["username", "user_id"]) {
+    const seen = [];
+    let after = "";
+    do {
+      const page = await (await fetch(`${BASE}/api/players?${new URLSearchParams({ by, after })}`)).json();
+      seen.push(...page.players);
+      after = page.next;
+    } while (after);
+    assert.equal(new Set(seen.map((record) => record.user_id)).size, total);
+    assert.equal(seen.length, total);
+    assert.deepEqual(seen.map((record) => record[by]), seen.map((record) => record[by]).sort());
+  }
 });
 
 test("more rows than one chunk publish completely and in order", async () => {

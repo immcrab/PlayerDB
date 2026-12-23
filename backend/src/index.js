@@ -1,17 +1,15 @@
+import { readDatabase } from "./database.js";
 import { publish } from "./github.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_BATCH = 50;
 const DAILY_RECORDS_PER_CLIENT = 3000;
-const SEARCH_RESULTS = 25;
+const PAGE_SIZE = 100;
 
 const USER_ID = /^[0-9A-F]{8,16}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-const DOWNLOADS = {
-  "/download/players.json": "application/json; charset=utf-8",
-  "/download/players.csv": "text/csv; charset=utf-8",
-};
+const FILE_PATH = /^\/(raw|download)\/players\.(json|csv)$/;
 
 const json = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -97,26 +95,35 @@ async function submit(request, env) {
   });
 }
 
-async function search(request, env, url) {
-  if (!(await env.SEARCH_LIMIT.limit({ key: clientKey(request) })).success) {
-    return json({ error: "Too many searches. Try again in a minute." }, 429, { "Retry-After": "60" });
+/**
+ * Lists players in order of `by`, one page at a time. `q` keeps those that start with it.
+ * `after` is the `next` value of the previous page.
+ */
+async function listPlayers(request, env, url) {
+  if (!(await env.READ_LIMIT.limit({ key: clientKey(request) })).success) {
+    return json({ error: "Too many requests. Try again in a minute." }, 429, { "Retry-After": "60" });
   }
-  // Without a query, the same range covers every player, so the first page is returned.
-  const listing = !url.searchParams.has("user_id") && !url.searchParams.has("username");
-  const byId = url.searchParams.has("user_id");
-  const column = byId ? "user_id" : "username";
-  const raw = url.searchParams.get(column) ?? "";
+  const raw = url.searchParams.get("q") ?? "";
+  const byId = url.searchParams.get("by") === "user_id";
   const query = byId ? normalizeUserId(raw).slice(0, 16) : normalizeUsername(raw);
-  if (!listing && !/^[0-9A-Z]{2,}$/.test(query)) {
-    return json({ error: "Enter at least 2 letters or digits." }, 400);
-  }
+  if (raw.trim() && !/^[0-9A-Z]+$/.test(query)) return json({ players: [], next: null });
+
+  const [afterName = "", afterId = ""] = (url.searchParams.get("after") ?? "").split(",");
   // Range form of a prefix match, so the index is used. "~" sorts after every allowed character.
-  const { results } = await env.DB.prepare(
-    `SELECT user_id, username FROM players
-     WHERE ${column} >= ?1 AND ${column} < ?1 || '~'
-     ORDER BY ${column} LIMIT ?2`,
-  ).bind(query, SEARCH_RESULTS + 1).all();
-  return json({ players: results.slice(0, SEARCH_RESULTS), more: results.length > SEARCH_RESULTS });
+  const statement = byId
+    ? `SELECT user_id, username FROM players
+       WHERE user_id >= ?1 AND user_id < ?1 || '~' AND user_id > ?2
+       ORDER BY user_id LIMIT ?3`
+    : `SELECT user_id, username FROM players
+       WHERE username >= ?1 AND username < ?1 || '~' AND (username, user_id) > (?4, ?2)
+       ORDER BY username, user_id LIMIT ?3`;
+  const values = [query, afterId, PAGE_SIZE + 1];
+  if (!byId) values.push(afterName);
+  const { results } = await env.DB.prepare(statement).bind(...values).all();
+
+  const players = results.slice(0, PAGE_SIZE);
+  const last = players.at(-1);
+  return json({ players, next: results.length > PAGE_SIZE ? `${last.username},${last.user_id}` : null });
 }
 
 async function stats(env) {
@@ -128,34 +135,36 @@ async function stats(env) {
   return json(row, 200, { "Cache-Control": "public, max-age=15" });
 }
 
-/** Passes the published file through, because browsers ignore `download` on cross-origin links. */
-async function download(env, path) {
-  const file = path.split("/").pop();
-  const upstream = await fetch(
-    `${env.GITHUB_RAW}/${env.GITHUB_REPO}/${env.GITHUB_BRANCH}/database/${file}`,
-    { cf: { cacheTtl: 300 } },
-  );
-  if (!upstream.ok) {
-    return new Response("Download is unavailable right now. Try again shortly.", { status: 502 });
+/** Serves the whole database, as text to read in the browser (`raw`) or as a file to save (`download`). */
+async function file(request, env, context, [path, mode, format]) {
+  // shortcut: a cache miss reads every row, move large databases to a stored copy.
+  const cached = await caches.default.match(request);
+  if (cached) return cached;
+  if (!(await env.READ_LIMIT.limit({ key: clientKey(request) })).success) {
+    return new Response("Too many requests. Try again in a minute.", { status: 429 });
   }
-  return new Response(upstream.body, {
-    headers: {
-      "Content-Type": DOWNLOADS[path],
-      "Content-Disposition": `attachment; filename="${file}"`,
-      "Cache-Control": "public, max-age=300",
-    },
-  });
+  const database = await readDatabase(env);
+  const headers = {
+    "Content-Type": "text/plain; charset=utf-8",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "public, max-age=60",
+  };
+  if (mode === "download") headers["Content-Disposition"] = `attachment; filename="${path.split("/").pop()}"`;
+  const response = new Response(database[format], { headers });
+  context.waitUntil(caches.default.put(request, response.clone()));
+  return response;
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, context) {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname}`;
     try {
       if (route === "POST /api/submissions") return await submit(request, env);
-      if (route === "GET /api/players") return await search(request, env, url);
+      if (route === "GET /api/players") return await listPlayers(request, env, url);
       if (route === "GET /api/stats") return await stats(env);
-      if (request.method === "GET" && url.pathname in DOWNLOADS) return await download(env, url.pathname);
+      const filePath = request.method === "GET" && url.pathname.match(FILE_PATH);
+      if (filePath) return await file(request, env, context, filePath);
       return json({ error: "Not found." }, 404);
     } catch (error) {
       console.error(route, error);

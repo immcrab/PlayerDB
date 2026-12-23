@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",
-    "run_worker_first": ["/api/*", "/download/*"]
+    "run_worker_first": ["/api/*", "/raw/*", "/download/*"]
   },
   "d1_databases": [
     {
@@ -17,14 +17,13 @@
   ],
   "ratelimits": [
     { "name": "SUBMIT_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
-    { "name": "SEARCH_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
+    { "name": "READ_LIMIT", "namespace_id": "4102", "simple": { "limit": 300, "period": 60 } }
   ],
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     "GITHUB_REPO": "immcrab/PlayerDB",
     "GITHUB_BRANCH": "main",
-    "GITHUB_API": "https://api.github.com",
-    "GITHUB_RAW": "https://raw.githubusercontent.com"
+    "GITHUB_API": "https://api.github.com"
   }
   // Secret, never committed: GITHUB_TOKEN. Set it with `wrangler secret put GITHUB_TOKEN`.
 }

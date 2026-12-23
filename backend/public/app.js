@@ -1,14 +1,17 @@
 const $ = (id) => document.getElementById(id);
-const FIELDS = {
-  username: { label: "Username", placeholder: "Start of a username" },
-  user_id: { label: "Player ID", placeholder: "Start of a player ID" },
-};
+const PLACEHOLDERS = { username: "Start of a username", user_id: "Start of a player ID" };
 
-const form = $("search-form");
 const query = $("query");
+const rows = $("rows");
+const scroller = $("scroller");
 const status = $("status");
-const results = $("results");
-let latestSearch = 0;
+
+// Cursor of the next page, null when everything is loaded.
+let next = "";
+let loading = false;
+// Grows with every new list, so answers for an older search are dropped.
+let list = 0;
+let total = null;
 
 async function getJson(url) {
   const response = await fetch(url);
@@ -17,56 +20,74 @@ async function getJson(url) {
   return body;
 }
 
-async function loadStats() {
-  const stats = await getJson("/api/stats");
-  $("total").textContent = stats.total.toLocaleString();
-  $("contributors").textContent = stats.contributors.toLocaleString();
-  $("updated").textContent = stats.updated_at
-    ? new Date(stats.updated_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-    : "Not yet";
+function showStatus() {
+  const shown = rows.rows.length;
+  const searching = query.value.trim() !== "";
+  if (shown === 0) status.textContent = searching ? "No match. This player may not be recorded yet." : "No players yet.";
+  else if (next) status.textContent = `${shown.toLocaleString()}${searching || total === null ? "" : ` of ${total.toLocaleString()}`} loaded. Scroll for more.`;
+  else status.textContent = `${shown.toLocaleString()} ${shown === 1 ? "player" : "players"}`;
 }
 
-form.addEventListener("change", (event) => {
-  if (event.target.name !== "field") return;
-  const field = FIELDS[event.target.value];
-  $("query-label").textContent = field.label;
-  query.placeholder = field.placeholder;
-});
+/** Whether the end of the loaded rows is close enough that the next page is needed. */
+const nearEnd = () => scroller.scrollTop + scroller.clientHeight * 2 > scroller.scrollHeight;
 
-/** Shows players that match `params`, or the first players when it is empty. */
-async function showPlayers(params) {
-  const listing = !params;
-  const thisSearch = ++latestSearch;
-  status.textContent = listing ? "Loading…" : "Searching…";
-  results.hidden = true;
+async function loadPage() {
+  if (loading || next === null) return;
+  loading = true;
+  const thisList = list;
   try {
-    const { players, more } = await getJson(`/api/players?${params ?? ""}`);
-    if (thisSearch !== latestSearch) return;
-
-    results.tBodies[0].replaceChildren(...players.map((player) => {
+    const by = document.querySelector("[name=by]:checked").value;
+    const params = new URLSearchParams({ by, q: query.value, after: next });
+    const page = await getJson(`/api/players?${params}`);
+    if (thisList !== list) return;
+    rows.append(...page.players.map((player) => {
       const row = document.createElement("tr");
       row.insertCell().textContent = player.username;
       row.insertCell().textContent = player.user_id;
       return row;
     }));
-    results.hidden = players.length === 0;
-    if (listing) {
-      if (players.length === 0) status.textContent = "No players yet.";
-      else if (more) status.textContent = `First ${players.length} players by name. Search or download to see the rest.`;
-      else status.textContent = "All players by name";
-    } else if (players.length === 0) status.textContent = "No match. This player may not be recorded yet.";
-    else if (more) status.textContent = `First ${players.length} matches. Type more to narrow it down.`;
-    else status.textContent = players.length === 1 ? "1 match" : `${players.length} matches`;
+    next = page.next;
+    showStatus();
   } catch (error) {
-    if (thisSearch === latestSearch) status.textContent = error.message || "Search failed. Try again.";
+    if (thisList === list) status.textContent = `${error.message || "Could not load players."} Scroll to try again.`;
+    return;
+  } finally {
+    if (thisList === list) loading = false;
   }
+  if (nearEnd()) loadPage();
 }
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  showPlayers(new URLSearchParams({ [form.elements.field.value]: query.value }));
+function restart() {
+  list++;
+  next = "";
+  loading = false;
+  rows.replaceChildren();
+  scroller.scrollTop = 0;
+  status.textContent = "Loading…";
+  loadPage();
+}
+
+async function loadStats() {
+  const stats = await getJson("/api/stats");
+  total = stats.total;
+  $("total").textContent = total.toLocaleString();
+  $("contributors").textContent = stats.contributors.toLocaleString();
+  $("updated").textContent = stats.updated_at
+    ? new Date(stats.updated_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "not yet";
+}
+
+scroller.addEventListener("scroll", () => { if (nearEnd()) loadPage(); }, { passive: true });
+
+let typing;
+query.addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(restart, 250);
+});
+$("by").addEventListener("change", (event) => {
+  query.placeholder = PLACEHOLDERS[event.target.value];
+  restart();
 });
 
-showPlayers();
-
-loadStats().catch(() => { $("updated").textContent = "Unavailable"; });
+loadStats().catch(() => { $("updated").textContent = "unavailable"; });
+restart();
