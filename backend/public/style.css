@@ -6,8 +6,7 @@
   --line: #3a4249;
   --text: #dde1e4;
   --dim: #a3abb2;
-  --red: #c4312a;
-  --link: #ff9488;
+  --link: #9cc3e6;
 }
 
 * { box-sizing: border-box; }
@@ -22,10 +21,10 @@ a:hover { color: #fff; }
 .skip { position: absolute; left: -999px; padding: 0.5rem; background: #000; color: #fff; }
 .skip:focus { left: 0; }
 
-header { background: var(--red); }
-header .page { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2rem; padding-block: 0.6rem 0.7rem; }
-header a { color: #fff; }
-.logo { font-size: 1.6rem; font-weight: bold; letter-spacing: -0.05em; text-decoration: none; }
+header { border-bottom: 1px solid var(--line); background: var(--list); }
+header .page { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2rem; padding-block: 0.6rem 0.7rem; }
+header a { color: var(--text); }
+.logo { display: flex; align-items: center; gap: 0.55rem; font-size: 1.6rem; font-weight: bold; letter-spacing: -0.05em; text-decoration: none; }
 nav { display: flex; flex-wrap: wrap; gap: 0 1.1rem; }
 nav a { padding-block: 0.4rem; }
 
@@ -52,22 +51,22 @@ th, td { text-align: left; font-weight: normal; }
 #scroller thead th { position: sticky; top: 0; background: #2b3238; font-weight: bold; }
 #scroller th:first-child { width: 42%; }
 #rows tr:nth-child(even) { background: var(--stripe); }
-#rows tr:hover { background: #43211f; }
+#rows tr:hover { background: #2b3238; }
 #rows td:last-child, code, dt { font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; font-size: 1rem; }
 #rows td { overflow-wrap: anywhere; }
 #players #status { margin: 0.4rem 0 0; font-size: 0.857rem; }
 
 aside section { margin-bottom: 1.1rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
 aside section:last-child { border: 0; }
-.download { display: inline-block; padding: 0.5rem 0.9rem; border-radius: 2px; background: var(--red); color: #fff; font-weight: bold; text-decoration: none; }
-.download:hover { background: #a92620; }
+.download { display: inline-block; padding: 0.5rem 0.9rem; border-radius: 2px; background: var(--text); color: #15181b; font-weight: bold; text-decoration: none; }
+.download:hover { background: #fff; color: #15181b; }
 .counts { margin-bottom: 0.7rem; }
 .counts th { color: var(--dim); }
 .counts th, .counts td { padding-block: 0.1rem; vertical-align: top; }
 .counts td { text-align: right; }
 ul { margin: 0.4rem 0 0.8rem; padding: 0; list-style: none; }
 
-#api { grid-column: 1 / -1; padding-top: 1.1rem; border-top: 3px solid var(--red); }
+#api { grid-column: 1 / -1; padding-top: 1.1rem; border-top: 1px solid var(--line); }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.75rem; margin: 0.8rem 0 0; }
 dt { overflow-wrap: anywhere; }
 dd { margin: 0; color: var(--dim); }
