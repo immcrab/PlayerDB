@@ -1,4 +1,3 @@
-// Runs the real Worker and D1 in `wrangler dev`, against a fake GitHub that behaves like the Git data API.
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
@@ -74,7 +73,6 @@ const githubServer = createServer(async (request, response) => {
 let worker;
 let nextClient = 0;
 
-/** Each call uses its own address unless one is given, so the rate limit does not get in the way. */
 const submit = (players, { ip = `10.0.${nextClient >> 8}.${nextClient++ & 255}`, id = randomUUID() } = {}) =>
   fetch(`${BASE}/api/submissions`, {
     method: "POST",
@@ -120,7 +118,6 @@ after(async () => {
   try {
     rmSync(state, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   } catch {
-    // Windows can hold the database file for a moment; the folder is in the system temp directory.
   }
 });
 
@@ -172,7 +169,7 @@ test("bad submissions are refused", async () => {
   assert.equal((await submit([])).status, 400);
   assert.equal((await submit(Array(51).fill(player(9)))).status, 400);
   assert.equal((await submit([{ ...player(9), username: "A".repeat(20_000) }])).status, 413);
-  assert.equal((await fetch(`${BASE}/api/players`, { method: "DELETE" })).status, 404);
+  assert.equal((await fetch(`${BASE}/api/players`, { method: "DELETE" })).status, 405);
 });
 
 test("rate limit and daily quota return 429", async () => {
@@ -180,8 +177,15 @@ test("rate limit and daily quota return 429", async () => {
   for (let n = 0; n < 12; n++) statuses.push((await submit([player(1, "NEWNAMEBTOOL")], { ip: "10.9.9.9" })).status);
   assert.ok(statuses.includes(200) && statuses.at(-1) === 429, statuses.join());
 
-  sql(`INSERT INTO daily_usage VALUES ('10.8.8.8', '${new Date().toISOString().slice(0, 10)}', 3000)`);
-  assert.equal((await submit([player(1)], { ip: "10.8.8.8" })).status, 429);
+  const day = new Date().toISOString().slice(0, 10);
+  const all = sql("SELECT records FROM daily_usage WHERE client = 'all'")[0].records;
+  sql(`INSERT INTO daily_usage VALUES ('10.8.8.8', '${day}', 999)`);
+  assert.equal((await submit([player(400), player(401)], { ip: "10.8.8.8" })).status, 429);
+  assert.equal((await submit([player(2)], { ip: "10.8.8.8" })).status, 200);
+  sql("UPDATE daily_usage SET records = 20000 WHERE client = 'all'");
+  assert.equal((await submit([player(400)])).status, 429);
+  sql(`UPDATE daily_usage SET records = ${all} WHERE client = 'all'`);
+  assert.equal(sql(`SELECT COUNT(*) AS n FROM players WHERE user_id = '${player(400).user_id}'`)[0].n, 0);
 });
 
 test("GitHub failure keeps the data and the next run publishes it", async () => {
@@ -238,6 +242,11 @@ test("search, stats, raw files and downloads", async () => {
   assert.equal(stats.contributors, sql("SELECT COUNT(*) AS n FROM contributors")[0].n);
   assert.ok(Date.parse(stats.updated_at));
 
+  const one = await fetch(`${BASE}/api/players/${player(2).user_id.toLowerCase()}`);
+  assert.equal(one.headers.get("Access-Control-Allow-Origin"), "*");
+  assert.deepEqual(await one.json(), player(2));
+  assert.equal((await fetch(`${BASE}/api/players/${player(999).user_id}`)).status, 404);
+
   const raw = await fetch(`${BASE}/raw/players.json`);
   assert.equal(raw.headers.get("Content-Disposition"), null);
   assert.deepEqual(await raw.json(), published());
@@ -250,7 +259,6 @@ test("search, stats, raw files and downloads", async () => {
 });
 
 test("scrolling through pages shows every player once, in order", async () => {
-  // Many players share one name, so a page break falls between equal names.
   sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 350)
        INSERT INTO players SELECT printf('C%015X', i), 'SAMENAME' FROM n`);
   const total = sql("SELECT COUNT(*) AS n FROM players")[0].n;

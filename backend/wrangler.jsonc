@@ -3,6 +3,8 @@
   "name": "playerdb",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "playerdb.cmods.lol", "custom_domain": true }],
   "assets": {
     "directory": "./public",
     "run_worker_first": ["/api/*", "/raw/*", "/download/*"]
@@ -11,13 +13,13 @@
     {
       "binding": "DB",
       "database_name": "playerdb",
-      // To run your own server, replace this with the ID printed by `wrangler d1 create playerdb`.
       "database_id": "17fe71b8-4d7f-4326-bdea-4b0f2f34042b"
     }
   ],
   "ratelimits": [
     { "name": "SUBMIT_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
-    { "name": "READ_LIMIT", "namespace_id": "4102", "simple": { "limit": 300, "period": 60 } }
+    { "name": "READ_LIMIT", "namespace_id": "4102", "simple": { "limit": 300, "period": 60 } },
+    { "name": "FILE_LIMIT", "namespace_id": "4103", "simple": { "limit": 10, "period": 60 } }
   ],
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
@@ -25,5 +27,4 @@
     "GITHUB_BRANCH": "main",
     "GITHUB_API": "https://api.github.com"
   }
-  // Secret, never committed: GITHUB_TOKEN. Set it with `wrangler secret put GITHUB_TOKEN`.
 }

@@ -17,24 +17,24 @@ namespace PlayerDB
     [BepInPlugin("com.playerdb.gorillatag", "PlayerDB", Version)]
     public sealed class Plugin : BaseUnityPlugin
     {
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
 
-        private const string DefaultApiUrl = "https://playerdb.imcrabfr.workers.dev";
-        private const float ScanInterval = 2f;
+        private const string PlayerDbServer = "https://playerdb.cmods.lol";
+        private const float SecondsBetweenLobbyChecks = 2f;
 
         private readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
 
         private ConfigEntry<Consent> _consent;
         private ConfigEntry<string> _contributorId;
-        private ConfigEntry<string> _apiUrl;
-        private ConfigEntry<KeyCode> _panelKey;
-        private ContributionQueue _queue;
+        private ConfigEntry<string> _server;
+        private ConfigEntry<KeyCode> _windowKey;
+        private LobbyOutbox _outbox;
 
         private Rect _window = new Rect(20, 20, 440, 0);
-        private bool _panelOpen;
-        private bool _uploading;
-        private float _nextScan;
-        private float _nextUpload;
+        private bool _windowOpen;
+        private bool _sending;
+        private float _nextLobbyCheck;
+        private float _nextSend;
 
         private void Awake()
         {
@@ -42,15 +42,14 @@ namespace PlayerDB
                 "Contributing = share records. Declined = collect and send nothing. NotAsked = first start, which turns it on.");
             _contributorId = Config.Bind("Contributions", "ContributorId", "",
                 "Random ID made when contributing starts. Used only to count contributors.");
-            _apiUrl = Config.Bind("Server", "ApiUrl", DefaultApiUrl, "PlayerDB server that receives records.");
-            _panelKey = Config.Bind("Interface", "PanelKey", KeyCode.F8, "Opens the PlayerDB panel on the desktop window.");
+            _server = Config.Bind("Server", "ApiUrl", PlayerDbServer, "PlayerDB server that receives records.");
+            _windowKey = Config.Bind("Interface", "PanelKey", KeyCode.F8, "Opens the PlayerDB panel on the desktop window.");
 
-            _queue = new ContributionQueue(Path.Combine(Paths.ConfigPath, "PlayerDB.pending.json"));
+            _outbox = new LobbyOutbox(Path.Combine(Paths.ConfigPath, "PlayerDB.pending.json"));
             if (_consent.Value == Consent.NotAsked)
             {
-                // On by default, so the first start opens the panel that says so and holds the off button.
-                StartContributing();
-                _panelOpen = true;
+                TurnOn();
+                _windowOpen = true;
             }
             _http.DefaultRequestHeaders.UserAgent.ParseAdd("PlayerDB/" + Version);
             Logger.LogInfo($"PlayerDB {Version} loaded. Contributions: {_consent.Value}.");
@@ -58,121 +57,117 @@ namespace PlayerDB
 
         private void Update()
         {
-            if (UnityInput.Current.GetKeyDown(_panelKey.Value)) _panelOpen = !_panelOpen;
+            if (UnityInput.Current.GetKeyDown(_windowKey.Value)) _windowOpen = !_windowOpen;
             if (_consent.Value != Consent.Contributing) return;
 
-            if (Time.unscaledTime >= _nextScan)
+            if (Time.unscaledTime >= _nextLobbyCheck)
             {
-                _nextScan = Time.unscaledTime + ScanInterval;
-                ScanLobby();
+                _nextLobbyCheck = Time.unscaledTime + SecondsBetweenLobbyChecks;
+                MeetLobby();
             }
-            if (!_uploading && _queue.PendingCount > 0 && Time.unscaledTime >= _nextUpload) Upload();
+            if (!_sending && _outbox.Unsent > 0 && Time.unscaledTime >= _nextSend) SendUnsent();
         }
 
-        /// <summary>
-        /// Reads the game's own player list. Scanning covers joins, leaves and renames without
-        /// depending on game events, which change between updates.
-        /// </summary>
-        private void ScanLobby()
+        private void MeetLobby()
         {
             try
             {
                 NetworkSystem network = NetworkSystem.Instance;
                 if (network == null || !network.InRoom || network.SessionIsPrivate) return;
 
-                foreach (NetPlayer player in network.PlayerListOthers)
+                foreach (NetPlayer gorilla in network.PlayerListOthers)
                 {
-                    if (player == null || player.IsNull) continue;
-                    _queue.Add(player.UserId, player.NickName);
+                    if (gorilla == null || gorilla.IsNull) continue;
+                    _outbox.Meet(gorilla.UserId, gorilla.NickName);
                 }
-                _queue.Save();
+                _outbox.Save();
             }
             catch (Exception error)
             {
-                _nextScan = Time.unscaledTime + 60f;
+                _nextLobbyCheck = Time.unscaledTime + 60f;
                 Logger.LogError($"Could not read the lobby, trying again in a minute: {error}");
             }
         }
 
-        private async void Upload()
+        private async void SendUnsent()
         {
-            _uploading = true;
-            TimeSpan delay = TimeSpan.FromMinutes(1);
+            _sending = true;
+            TimeSpan wait = TimeSpan.FromMinutes(1);
             try
             {
-                delay = await _queue.UploadAsync(_http, _apiUrl.Value, _contributorId.Value);
-                _queue.Save();
+                wait = await _outbox.SendBatch(_http, _server.Value, _contributorId.Value);
+                _outbox.Save();
             }
             catch (Exception error)
             {
-                Logger.LogError($"Upload failed: {error}");
+                Logger.LogError($"Sending failed: {error}");
             }
             finally
             {
-                _nextUpload = Time.unscaledTime + (float)delay.TotalSeconds;
-                _uploading = false;
+                _nextSend = Time.unscaledTime + (float)wait.TotalSeconds;
+                _sending = false;
             }
         }
 
         private void OnGUI()
         {
-            if (_panelOpen) _window = GUILayout.Window(0x504442, _window, DrawPanel, "PlayerDB " + Version);
+            if (_windowOpen) _window = GUILayout.Window(0x504442, _window, PlayerDbWindow, "PlayerDB " + Version);
         }
 
-        private void DrawPanel(int windowId)
+        private void PlayerDbWindow(int windowId)
         {
-            bool contributing = _consent.Value == Consent.Contributing;
-            GUILayout.Label(contributing
+            bool on = _consent.Value == Consent.Contributing;
+            GUILayout.Label(on
                 ? "PlayerDB is ON. It adds the players you meet to a public database."
                 : "PlayerDB is OFF. Nothing is collected or sent.");
             GUILayout.Label("While it is on, it reads the player ID and username of the other players in public lobbies "
-                + "you join and sends them to:\n" + _apiUrl.Value);
-            GUILayout.Label("Those records are published on GitHub, where anyone can see and download them. "
+                + "you join and sends them to:\n" + _server.Value);
+            GUILayout.Label("Those records are public. Anyone can see and download them. "
                 + "A random ID is sent with them so contributors can be counted. Your own player ID, lobby codes, "
                 + "voice and position are not collected. Private lobbies are skipped.");
 
-            if (contributing) DrawStatus();
-            else if (GUILayout.Button("Turn on")) StartContributing();
+            if (on) OutboxControls();
+            else if (GUILayout.Button("Turn on")) TurnOn();
 
-            if (GUILayout.Button($"Close (open again with {_panelKey.Value})")) _panelOpen = false;
+            if (GUILayout.Button($"Close (open again with {_windowKey.Value})")) _windowOpen = false;
             GUI.DragWindow();
         }
 
-        private void DrawStatus()
+        private void OutboxControls()
         {
-            GUILayout.Label("Server: " + _queue.Status);
-            GUILayout.Label($"Waiting to send: {_queue.PendingCount}");
-            GUILayout.Label($"Sent this session: {_queue.SentCount}");
+            GUILayout.Label("Server: " + _outbox.ServerState);
+            GUILayout.Label($"Waiting to send: {_outbox.Unsent}");
+            GUILayout.Label($"Sent this session: {_outbox.Sent}");
 
-            if (GUILayout.Button("Clear unsent records")) ClearQueue();
-            if (GUILayout.Button("Turn off and clear unsent records"))
-            {
-                _consent.Value = Consent.Declined;
-                ClearQueue();
-                ResizePanel();
-            }
+            if (GUILayout.Button("Clear unsent records")) ForgetUnsent();
+            if (GUILayout.Button("Turn off and clear unsent records")) TurnOff();
         }
 
-        private void StartContributing()
+        private void TurnOn()
         {
             if (!Guid.TryParse(_contributorId.Value, out _)) _contributorId.Value = Guid.NewGuid().ToString();
             _consent.Value = Consent.Contributing;
-            ResizePanel();
+            _window.height = 0;
         }
 
-        private void ClearQueue()
+        private void TurnOff()
+        {
+            _consent.Value = Consent.Declined;
+            _window.height = 0;
+            ForgetUnsent();
+        }
+
+        private void ForgetUnsent()
         {
             try
             {
-                _queue.Clear();
+                _outbox.Forget();
             }
             catch (IOException error)
             {
-                Logger.LogError($"Could not delete the pending file: {error.Message}");
+                Logger.LogError($"Could not delete the unsent records: {error.Message}");
             }
         }
-
-        private void ResizePanel() => _window.height = 0;
 
         private void OnDestroy() => _http.Dispose();
     }

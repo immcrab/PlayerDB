@@ -2,7 +2,6 @@
 @font-face { font-family: "Roboto Slab"; src: url(/fonts/roboto-slab.woff2) format("woff2"); font-weight: 700; font-display: swap; }
 @font-face { font-family: "Roboto Mono"; src: url(/fonts/roboto-mono.woff2) format("woff2"); font-weight: 100 700; font-display: swap; }
 
-/* Colors, type and radii follow GVerse, with its red accent option. */
 :root {
   color-scheme: dark;
   --bg: #252523;
@@ -133,10 +132,20 @@ tbody tr:hover { background: var(--surface-2); }
 .files li { display: flex; align-items: center; gap: 0.5rem; }
 .files span { flex: 1; font: 0.875rem var(--mono); }
 
+.api { margin-top: 1rem; }
+.api > p { margin-top: 0.75rem; color: var(--muted); font-size: 0.9375rem; }
+.api dl { margin: 1rem 0 0; }
+.api div { display: grid; grid-template-columns: minmax(0, 18rem) 1fr; gap: 0.25rem 1.5rem; padding-block: 0.75rem; border-top: 1px solid var(--line); }
+.api dt, code { font: 0.875rem/1.6 var(--mono); overflow-wrap: anywhere; }
+.api dt a { color: var(--accent-strong); text-underline-offset: 3px; }
+.api dd { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+code { padding: 0.1em 0.35em; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-3); color: var(--fg); }
+
 footer { margin-top: 5rem; border-top: 1px solid var(--line); background: var(--surface); }
 footer p { padding-block: 1.5rem; color: var(--subtle); font-size: 0.75rem; text-align: center; }
 
 @media (max-width: 48rem) {
+  .api div { grid-template-columns: 1fr; }
   nav { display: none; }
   fieldset { margin-left: 0; }
   .search { flex: 1 1 100%; }

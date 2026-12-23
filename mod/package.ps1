@@ -1,11 +1,6 @@
-# Builds dist/PlayerDB.zip, laid out so it can be unzipped straight into the game folder.
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'PlayerDB.csproj'
 $dist = Join-Path $PSScriptRoot '..\dist'
-
-if ((Get-Content (Join-Path $PSScriptRoot 'Plugin.cs') -Raw) -match 'example\.workers\.dev') {
-    Write-Warning 'DefaultApiUrl in Plugin.cs is still the placeholder. Do not release this build.'
-}
 
 dotnet build $project -c Release --nologo
 if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }

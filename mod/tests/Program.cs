@@ -1,4 +1,3 @@
-// Run with `dotnet run --project mod/tests`. Pass a server URL to also upload two test records to it.
 using System;
 using System.IO;
 using System.Net;
@@ -13,24 +12,24 @@ string path = Path.Combine(Path.GetTempPath(), $"playerdb-{Guid.NewGuid()}.json"
 string contributor = Guid.NewGuid().ToString();
 var server = new FakeServer();
 var http = new HttpClient(server);
-Task<TimeSpan> Upload(ContributionQueue target) => target.UploadAsync(http, "http://test/", contributor);
+Task<TimeSpan> Upload(LobbyOutbox target) => target.SendBatch(http, "http://test/", contributor);
 
-var queue = new ContributionQueue(path);
-queue.Add("a000000000000001", "Mon_key");
-queue.Add("A000000000000001", "MONKEY");
-queue.Add("A000000000000002", "SECOND");
-queue.Add(null, "NOBODY");
-queue.Add("A000000000000003", "<>");
-Check(queue.PendingCount == 2, "normalizes, removes duplicates and skips empty values");
+var outbox = new LobbyOutbox(path);
+outbox.Meet("a000000000000001", "Mon_key");
+outbox.Meet("A000000000000001", "MONKEY");
+outbox.Meet("A000000000000002", "SECOND");
+outbox.Meet(null, "NOBODY");
+outbox.Meet("A000000000000003", "<>");
+Check(outbox.Unsent == 2, "normalizes, removes duplicates and skips empty values");
 
 server.Reply = () => throw new HttpRequestException("offline");
-Check((await Upload(queue)).TotalSeconds == 30, "offline retries after 30 seconds");
-Check((await Upload(queue)).TotalSeconds == 60, "delay doubles on repeated failure");
-Check(queue.PendingCount == 2 && queue.Status.StartsWith("Offline"), "offline keeps every record");
-queue.Save();
+Check((await Upload(outbox)).TotalSeconds == 30, "offline retries after 30 seconds");
+Check((await Upload(outbox)).TotalSeconds == 60, "delay doubles on repeated failure");
+Check(outbox.Unsent == 2 && outbox.ServerState.StartsWith("Offline"), "offline keeps every record");
+outbox.Save();
 
-queue = new ContributionQueue(path);
-Check(queue.PendingCount == 2, "records survive a restart");
+outbox = new LobbyOutbox(path);
+Check(outbox.Unsent == 2, "records survive a restart");
 
 server.Reply = () =>
 {
@@ -38,43 +37,43 @@ server.Reply = () =>
     response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromHours(1));
     return response;
 };
-Check((await Upload(queue)).TotalHours == 1 && queue.PendingCount == 2, "honors Retry-After and keeps records");
+Check((await Upload(outbox)).TotalHours == 1 && outbox.Unsent == 2, "honors Retry-After and keeps records");
 
 server.Reply = () =>
 {
-    queue.Add("A000000000000002", "RENAMED");
+    outbox.Meet("A000000000000002", "RENAMED");
     return new HttpResponseMessage(HttpStatusCode.OK);
 };
-await Upload(queue);
-Check(queue.PendingCount == 1 && queue.SentCount == 1, "a rename during upload stays queued");
+await Upload(outbox);
+Check(outbox.Unsent == 1 && outbox.Sent == 1, "a rename during upload stays queued");
 JToken sent = JObject.Parse(server.LastBody);
 Check((string)sent["contributor_id"] == contributor && (string)sent["players"][0]["user_id"] == "A000000000000001"
     && (string)sent["players"][0]["username"] == "MONKEY", "body matches the API");
 
 server.Reply = () => new HttpResponseMessage(HttpStatusCode.OK);
-await Upload(queue);
-queue.Add("A000000000000002", "RENAMED");
-Check(queue.PendingCount == 0, "a sent record is not queued again in the same session");
+await Upload(outbox);
+outbox.Meet("A000000000000002", "RENAMED");
+Check(outbox.Unsent == 0, "a sent record is not queued again in the same session");
 
-for (int i = 0; i < 6000; i++) queue.Add($"B{i:D15}", "BULK");
-Check(queue.PendingCount == ContributionQueue.MaxPending, "queue size is capped");
-await Upload(queue);
-Check(((JArray)JObject.Parse(server.LastBody)["players"]).Count == ContributionQueue.BatchSize, "uploads in batches");
+for (int i = 0; i < 6000; i++) outbox.Meet($"B{i:D15}", "BULK");
+Check(outbox.Unsent == LobbyOutbox.MaxUnsent, "outbox size is capped");
+await Upload(outbox);
+Check(((JArray)JObject.Parse(server.LastBody)["players"]).Count == LobbyOutbox.BatchSize, "uploads in batches");
 
-queue.Save();
-queue.Clear();
-Check(queue.PendingCount == 0 && !File.Exists(path), "clear removes the local file");
+outbox.Save();
+outbox.Forget();
+Check(outbox.Unsent == 0 && !File.Exists(path), "clear removes the local file");
 
 File.WriteAllText(path, "{broken");
-Check(new ContributionQueue(path).PendingCount == 0, "a damaged file is ignored");
+Check(new LobbyOutbox(path).Unsent == 0, "a damaged file is ignored");
 File.Delete(path);
 
 if (args.Length > 0)
 {
-    queue.Add("E000000000000001", "TESTONE");
-    queue.Add("E000000000000002", "TESTTWO");
-    await queue.UploadAsync(new HttpClient(), args[0], contributor);
-    Check(queue.PendingCount == 0, "uploads to " + args[0]);
+    outbox.Meet("E000000000000001", "TESTONE");
+    outbox.Meet("E000000000000002", "TESTTWO");
+    await outbox.SendBatch(new HttpClient(), args[0], contributor);
+    Check(outbox.Unsent == 0, "uploads to " + args[0]);
 }
 Console.WriteLine("All passed.");
 

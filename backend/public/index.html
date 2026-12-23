@@ -21,6 +21,7 @@
       <nav aria-label="Main">
         <a href="#players">Players</a>
         <a href="#files">Files</a>
+        <a href="#api">API</a>
         <a href="#how">How it works</a>
         <a href="https://github.com/immcrab/PlayerDB">GitHub</a>
       </nav>
@@ -63,6 +64,17 @@
         </table>
       </div>
       <p id="status" class="browser-foot" role="status">Loading…</p>
+    </section>
+
+    <section id="api" class="card pad api">
+      <h2>API</h2>
+      <p>Free, no key, works from any website. Answers are JSON. Up to 300 requests a minute.</p>
+      <dl>
+        <div><dt><a href="/api/players">/api/players</a></dt><dd>100 players at a time. Pass <code>next</code> back as <code>?after=</code> for more.</dd></div>
+        <div><dt>/api/players?q=MONKE</dt><dd>Usernames that start with MONKE. Add <code>&amp;by=user_id</code> to search player IDs.</dd></div>
+        <div><dt>/api/players/PLAYER_ID</dt><dd>One player, or 404 if the ID is not recorded.</dd></div>
+        <div><dt><a href="/api/stats">/api/stats</a></dt><dd>Number of players and contributors.</dd></div>
+      </dl>
     </section>
 
     <div class="columns">

@@ -6,10 +6,8 @@ const rows = $("rows");
 const scroller = $("scroller");
 const status = $("status");
 
-// Cursor of the next page, null when everything is loaded.
 let next = "";
 let loading = false;
-// Grows with every new list, so answers for an older search are dropped.
 let list = 0;
 let total = null;
 
@@ -28,7 +26,6 @@ function showStatus() {
   else status.textContent = `${shown.toLocaleString()} ${shown === 1 ? "player" : "players"}`;
 }
 
-/** Whether the end of the loaded rows is close enough that the next page is needed. */
 const nearEnd = () => scroller.scrollTop + scroller.clientHeight * 2 > scroller.scrollHeight;
 
 async function loadPage() {

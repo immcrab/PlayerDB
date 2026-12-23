@@ -1,4 +1,3 @@
--- The primary key is the hard guarantee that a player ID exists only once.
 CREATE TABLE players (
   user_id TEXT PRIMARY KEY NOT NULL
     CHECK (length(user_id) BETWEEN 8 AND 16 AND user_id NOT GLOB '*[^0-9A-F]*'),
@@ -8,12 +7,10 @@ CREATE TABLE players (
 
 CREATE INDEX players_username ON players (username);
 
--- Random installation IDs, kept only so contributors can be counted.
 CREATE TABLE contributors (
   contributor_id TEXT PRIMARY KEY NOT NULL
 ) WITHOUT ROWID;
 
--- Per-address daily quota. Rows from earlier days are deleted by the cron job.
 CREATE TABLE daily_usage (
   client TEXT NOT NULL,
   day TEXT NOT NULL,
@@ -21,12 +18,10 @@ CREATE TABLE daily_usage (
   PRIMARY KEY (client, day)
 ) WITHOUT ROWID;
 
--- Players who asked to be taken out. Inserting here also deletes the record.
 CREATE TABLE removed_players (
   user_id TEXT PRIMARY KEY NOT NULL
 ) WITHOUT ROWID;
 
--- One row. `revision` moves on every data change, `published_revision` follows after each commit.
 CREATE TABLE sync_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   revision INTEGER NOT NULL DEFAULT 0,

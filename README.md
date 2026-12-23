@@ -3,11 +3,11 @@
 A community database of Gorilla Tag player IDs and usernames. People who install the mod add the
 players they meet in public lobbies. It does not contain every Gorilla Tag player.
 
-- **Website and search:** https://playerdb.imcrabfr.workers.dev
-- **Live files:** [raw JSON](https://playerdb.imcrabfr.workers.dev/raw/players.json) and [raw CSV](https://playerdb.imcrabfr.workers.dev/raw/players.csv)
+- **Website and search:** https://playerdb.cmods.lol
+- **Live files:** [raw JSON](https://playerdb.cmods.lol/raw/players.json) and [raw CSV](https://playerdb.cmods.lol/raw/players.csv)
 - **Copy in this repository:** [`database/players.json`](database/players.json) and [`database/players.csv`](database/players.csv)
 - **Total and last update:** the newest `Update database: N players` commit, or the website
-- **Mod version:** 1.1.0
+- **Mod version:** see the [latest release](https://github.com/immcrab/PlayerDB/releases/latest)
 
 Each record holds two fields, and each `user_id` appears once:
 
@@ -50,6 +50,26 @@ wait in `PlayerDB.pending.json` while you are offline. Turning PlayerDB off dele
 **To have a record removed**, open an issue with the player ID. It is deleted and blocked from being added again.
 Older commits still contain it unless the repository history is rewritten.
 
+## API
+
+Free, no key, open to any website. Base address: `https://playerdb.cmods.lol`
+
+| Request | Answer |
+| --- | --- |
+| `GET /api/players` | 100 players by username, and `next` for the following page |
+| `GET /api/players?after=NEXT` | The page after the one that returned `next` |
+| `GET /api/players?q=MONKE` | Usernames that start with `MONKE` |
+| `GET /api/players?by=user_id&q=A1B2` | Player IDs that start with `A1B2`, sorted by ID |
+| `GET /api/players/PLAYER_ID` | One player, or 404 |
+| `GET /api/stats` | `total`, `contributors`, `updated_at` (last copy to GitHub) |
+| `GET /raw/players.json`, `/raw/players.csv` | The whole database, up to a minute old |
+
+```json
+{"players":[{"user_id":"A1B2C3D4E5F60718","username":"MONKE"}],"next":null}
+```
+
+Limits per address: 300 requests a minute, 10 whole-file requests a minute. Above that you get status 429.
+
 ## How it works
 
 ```
@@ -59,13 +79,17 @@ mod  ->  POST /api/submissions  ->  Cloudflare Worker + D1  ->  one commit every
 - `user_id` is the primary key, and each submission is one transaction, so simultaneous submissions cannot create
   duplicates. A new username updates the existing row.
 - The server accepts IDs of 8 to 16 hexadecimal digits and reduces names to the game's own format (A-Z, 0-9, 12
-  characters). It allows 50 records per submission, 10 submissions per minute and 3,000 records per day per address.
+  characters).
+- One address can send 50 records per submission, 10 submissions a minute, and 1,000 new or renamed players a day. All
+  addresses together can change 20,000 records a day. Players the database already knows cost nothing. When a limit is
+  hit, the mod keeps its records and tries again later.
+- There is no way for a client to delete a record.
 - Only the server holds the GitHub token. If GitHub fails or limits it, the change stays queued for the next run.
 
 ### Known limits
 
-- The server cannot prove that a submitted ID is a real player or that a name is current. Limits slow down abuse but
-  do not stop a determined person.
+- The server cannot prove that a submitted ID is a real player or that a name is current. The limits
+  cap how much one address can add, but someone with many addresses can still add fakes or use up the shared daily limit.
 - The free Cloudflare plan allows 10 ms of CPU time per run and 100,000 database writes a day. A large database will
   need the paid plan.
 - A Gorilla Tag update can change the player list API. The mod then logs an error and collects nothing.
@@ -85,7 +109,8 @@ Needs Node.js 22 or newer and a Cloudflare account.
 
    Put the printed `database_id` into `wrangler.jsonc`, and set `GITHUB_REPO` to your repository.
 3. Run `npm run deploy`, then `npx wrangler secret put GITHUB_TOKEN` and paste the token.
-4. Set `DefaultApiUrl` in `mod/Plugin.cs` to the Worker address and build the mod.
+4. Change `routes` in `wrangler.jsonc` and `SITE` in `src/index.js` to your domain, set `PlayerDbServer` in
+   `mod/Plugin.cs` to the same address, and build the mod.
 
 Remove a player:
 
@@ -101,7 +126,7 @@ redistributed.
 
 ```
 mod/package.ps1
-gh release create v1.1.0 dist/PlayerDB.zip --title "PlayerDB 1.1.0"
+gh release create v1.2.0 dist/PlayerDB.zip --title "PlayerDB 1.2.0"
 ```
 
 Change the version in both `mod/PlayerDB.csproj` and `mod/Plugin.cs`.
@@ -114,7 +139,7 @@ dotnet run --project mod/tests
 ```
 
 The backend tests run the real Worker and database locally against a fake GitHub. The mod tests cover the queue,
-offline handling and uploads. Reading players from a live lobby has to be checked in the game.
+offline handling and uploads. Add `-- http://localhost:8787` to also send two test records to a local server. Reading players from a live lobby has to be checked in the game.
 
 ## License
 
