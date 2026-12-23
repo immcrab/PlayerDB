@@ -143,5 +143,4 @@ offline handling and uploads. Add `-- http://localhost:8787` to also send two te
 
 ## License
 
-[MIT](LICENSE). The website bundles Roboto, Roboto Slab and Roboto Mono from Google Fonts, which keep their own open
-licenses. This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.
+[MIT](LICENSE). This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.

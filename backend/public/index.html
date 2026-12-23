@@ -3,112 +3,105 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PlayerDB: Gorilla Tag player database</title>
-  <meta name="description" content="Scroll, search and download a community database of Gorilla Tag player IDs and usernames.">
-  <meta name="theme-color" content="#252523">
+  <title>PlayerDB: Gorilla Tag player IDs</title>
+  <meta name="description" content="A list of Gorilla Tag player IDs and usernames, collected by people running the PlayerDB mod.">
+  <meta name="theme-color" content="#c4312a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="/fonts/roboto.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/fonts/roboto-slab.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#players">Skip to players</a>
 
-  <header class="top">
-    <div class="wrap">
-      <a class="logo" href="/"><img src="/icon.svg" alt="" width="28" height="28">PlayerDB</a>
+  <header>
+    <div class="page">
+      <a class="logo" href="/">PlayerDB</a>
       <nav aria-label="Main">
-        <a href="#players">Players</a>
+        <a href="#mod">Mod</a>
         <a href="#files">Files</a>
         <a href="#api">API</a>
-        <a href="#how">How it works</a>
         <a href="https://github.com/immcrab/PlayerDB">GitHub</a>
       </nav>
-      <a class="button primary small" href="https://github.com/immcrab/PlayerDB/releases/latest/download/PlayerDB.zip">Get the mod</a>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <h1>Players from the <em>lobby</em></h1>
-      <p>Gorilla Tag usernames and player IDs in one list, added by people who play with the PlayerDB mod.</p>
-      <p class="actions">
-        <a class="button accent large" href="#players">Browse players</a>
-        <a class="button large" href="/raw/players.json">Raw file</a>
-      </p>
-      <dl class="stats">
-        <div><dt>players</dt><dd id="total">–</dd></div>
-        <div><dt>contributors</dt><dd id="contributors">–</dd></div>
-      </dl>
-    </section>
+  <main class="page">
+    <section id="players" aria-labelledby="players-title">
+      <h1 id="players-title">Gorilla Tag player IDs</h1>
+      <p>Everyone that people running the mod have shared a public lobby with.</p>
 
-    <section id="players" class="card browser" aria-labelledby="players-title">
-      <div class="browser-head">
-        <h2 id="players-title">Players</h2>
+      <div class="search">
+        <label class="hidden" for="query">Search players</label>
+        <input id="query" type="search" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Start of a username">
         <fieldset id="by">
-          <legend class="hidden">Search and sort by</legend>
-          <label><input type="radio" name="by" value="username" checked><span>Username</span></label>
-          <label><input type="radio" name="by" value="user_id"><span>Player ID</span></label>
+          <legend>Search by</legend>
+          <label><input type="radio" name="by" value="username" checked> username</label>
+          <label><input type="radio" name="by" value="user_id"> player ID</label>
         </fieldset>
-        <div class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-          <label class="hidden" for="query">Search players</label>
-          <input id="query" type="search" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Start of a username">
-        </div>
       </div>
-      <div id="scroller" class="scroller" tabindex="0" role="region" aria-label="Player list">
+
+      <div id="scroller" tabindex="0" role="region" aria-label="Player list">
         <table>
           <thead><tr><th scope="col">Username</th><th scope="col">Player ID</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
-      <p id="status" class="browser-foot" role="status">Loading…</p>
+      <p id="status" role="status">Loading…</p>
     </section>
 
-    <section id="api" class="card pad api">
+    <aside>
+      <section id="mod">
+        <h2>Add players</h2>
+        <p>Get the mod, unzip it into your Gorilla Tag folder and join a public lobby. It needs a PC and BepInEx 5.</p>
+        <p><a class="download" href="https://github.com/immcrab/PlayerDB/releases/latest/download/PlayerDB.zip">Download the mod</a></p>
+        <p>It sends the player ID and username of the other people in the lobby, starting as soon as it's installed.
+          Private lobbies are skipped. To turn it off, press F8 on the desktop window and use the button there.
+          <a href="https://github.com/immcrab/PlayerDB#install-the-mod">Install help</a></p>
+      </section>
+
+      <section>
+        <h2>So far</h2>
+        <table class="counts">
+          <tr><th scope="row">Players</th><td id="total">–</td></tr>
+          <tr><th scope="row">Contributors</th><td id="contributors">–</td></tr>
+          <tr><th scope="row">Copied to <a href="https://github.com/immcrab/PlayerDB/tree/main/database">GitHub</a></th><td id="updated">–</td></tr>
+        </table>
+      </section>
+
+      <section id="files">
+        <h2>The whole list</h2>
+        <ul>
+          <li>players.json: <a href="/raw/players.json">raw</a>, <a href="/download/players.json" download>download</a></li>
+          <li>players.csv: <a href="/raw/players.csv">raw</a>, <a href="/download/players.csv" download>download</a></li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Want to be taken off?</h2>
+        <p>Open a <a href="https://github.com/immcrab/PlayerDB/issues">GitHub issue</a> with the player ID. It gets removed
+          and can't be added again.</p>
+      </section>
+    </aside>
+
+    <section id="api">
       <h2>API</h2>
-      <p>Free, no key, works from any website. Answers are JSON. Up to 300 requests a minute.</p>
+      <p>No key needed. You get JSON back. The limit is 300 requests a minute.</p>
       <dl>
-        <div><dt><a href="/api/players">/api/players</a></dt><dd>100 players at a time. Pass <code>next</code> back as <code>?after=</code> for more.</dd></div>
-        <div><dt>/api/players?q=MONKE</dt><dd>Usernames that start with MONKE. Add <code>&amp;by=user_id</code> to search player IDs.</dd></div>
-        <div><dt>/api/players/PLAYER_ID</dt><dd>One player, or 404 if the ID is not recorded.</dd></div>
-        <div><dt><a href="/api/stats">/api/stats</a></dt><dd>Number of players and contributors.</dd></div>
+        <dt><a href="/api/players">/api/players</a></dt>
+        <dd>100 players at a time. For the next 100, send <code>next</code> back as <code>?after=</code></dd>
+        <dt><a href="/api/players?q=MONKE">/api/players?q=MONKE</a></dt>
+        <dd>Usernames starting with MONKE. Add <code>&amp;by=user_id</code> to search IDs</dd>
+        <dt>/api/players/PLAYER_ID</dt>
+        <dd>One player. 404 if we don't have them</dd>
+        <dt><a href="/api/stats">/api/stats</a></dt>
+        <dd>The counts</dd>
       </dl>
     </section>
-
-    <div class="columns">
-      <section id="files" class="card pad">
-        <h2>Files</h2>
-        <p>The whole database: one player ID and its latest known username per player.</p>
-        <ul class="files">
-          <li><span>players.json</span><a class="button small" href="/raw/players.json">Raw</a><a class="button small" href="/download/players.json" download>Download</a></li>
-          <li><span>players.csv</span><a class="button small" href="/raw/players.csv">Raw</a><a class="button small" href="/download/players.csv" download>Download</a></li>
-        </ul>
-        <p class="note">Last copied to <a href="https://github.com/immcrab/PlayerDB/tree/main/database">GitHub</a>: <span id="updated">–</span></p>
-      </section>
-
-      <section id="how" class="card pad">
-        <h2>How it works</h2>
-        <ol>
-          <li>Unzip the mod into your Gorilla Tag folder on PC, with BepInEx 5. <a href="https://github.com/immcrab/PlayerDB#install-the-mod">Install guide</a></li>
-          <li>Join a public lobby. Contributing starts by itself, and a panel tells you so on first start. F8 on the desktop window turns it off.</li>
-          <li>The mod sends the player ID and username of the other players. Private lobbies are skipped.</li>
-          <li>The server checks each record. A known ID is never added twice; a new username replaces the old one.</li>
-        </ol>
-      </section>
-
-      <section class="card pad">
-        <h2>Remove a record</h2>
-        <p>Open a <a href="https://github.com/immcrab/PlayerDB/issues">GitHub issue</a> with the player ID.
-          It is taken out of the database and blocked from being added again.</p>
-        <p class="note">This list covers players that contributors have met, not every Gorilla Tag player.</p>
-      </section>
-    </div>
   </main>
 
-  <footer>
-    <p class="wrap">This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.</p>
+  <footer class="page">
+    <p>This isn't every Gorilla Tag player, only ones contributors have met.</p>
+    <p>This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.</p>
   </footer>
 </body>
 </html>
