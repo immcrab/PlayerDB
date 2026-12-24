@@ -4,6 +4,7 @@ A community database of Gorilla Tag player IDs and usernames. People who install
 players they meet in public lobbies. It does not contain every Gorilla Tag player.
 
 - **Website and search:** https://playerdb.cmods.lol
+- **Discord:** https://discord.gg/4BCCN6prY8
 - **Live files:** [raw JSON](https://playerdb.cmods.lol/raw/players.json) and [raw CSV](https://playerdb.cmods.lol/raw/players.csv)
 - **Copy in this repository:** [`database/players.json`](database/players.json) and [`database/players.csv`](database/players.csv)
 - **Total and last update:** the newest `Update database: N players` commit, or the website
