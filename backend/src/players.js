@@ -17,6 +17,11 @@ const RESERVE_CHANGES = `
   ON CONFLICT (client, day) DO UPDATE SET records = records + excluded.records
   RETURNING client`;
 
+const NEW_PLAYERS = `
+  SELECT value ->> 'id' AS user_id, value ->> 'name' AS username FROM json_each(?1)
+  WHERE value ->> 'id' NOT IN (SELECT user_id FROM players)
+    AND value ->> 'id' NOT IN (SELECT user_id FROM removed_players)`;
+
 const SAVE_PLAYERS = `
   INSERT INTO players (user_id, username)
   SELECT value ->> 'id', value ->> 'name' FROM json_each(?1)
@@ -46,22 +51,23 @@ const SITE_STATS = `
   FROM sync_state WHERE id = 1`;
 
 export async function savePlayers(db, records, { contributor, sender, day }) {
-  if (records.length === 0) return 0;
+  if (records.length === 0) return { changed: 0, added: [] };
   const sent = JSON.stringify(records);
 
   const { changes } = await db.prepare(COUNT_CHANGES).bind(sent).first();
-  if (changes === 0) return 0;
+  if (changes === 0) return { changed: 0, added: [] };
 
   const reserved = await db.prepare(RESERVE_CHANGES)
     .bind(sender, day, changes, DAILY_CHANGES_PER_SENDER, DAILY_CHANGES_TOTAL).all();
   if (reserved.results.length === 0) return null;
 
-  const [saved] = await db.batch([
+  const [added, saved] = await db.batch([
+    db.prepare(NEW_PLAYERS).bind(sent),
     db.prepare(SAVE_PLAYERS).bind(sent),
     db.prepare("UPDATE sync_state SET revision = revision + 1 WHERE id = 1 AND changes() > 0"),
     db.prepare("INSERT INTO contributors VALUES (?1) ON CONFLICT DO NOTHING").bind(contributor),
   ]);
-  return saved.results.length;
+  return { changed: saved.results.length, added: added.results };
 }
 
 export async function listPlayers(db, by, prefix, after) {
