@@ -34,6 +34,9 @@ const github = {
 };
 github.head = github.store({ tree: github.store({}), parents: [] });
 
+const alerts = [];
+let slowDownNextAlert = false;
+
 const githubServer = createServer(async (request, response) => {
   let text = "";
   for await (const part of request) text += part;
@@ -43,6 +46,14 @@ const githubServer = createServer(async (request, response) => {
     response.end(typeof value === "string" ? value : JSON.stringify(value));
   };
 
+  if (request.url === "/discord") {
+    if (slowDownNextAlert) {
+      slowDownNextAlert = false;
+      return response.writeHead(429, { "Retry-After": "0.1" }).end();
+    }
+    alerts.push(body.embeds.map((embed) => embed.fields.map((field) => field.value).join(" ")));
+    return response.writeHead(204).end();
+  }
   github.requests++;
   if (request.headers.authorization !== "Bearer test-token") return reply(401, {});
   if (github.failNext) {
@@ -97,6 +108,7 @@ before(async () => {
   worker = spawn(process.execPath, [
     WRANGLER, "dev", "--port", PORT, "--ip", "127.0.0.1", "--persist-to", state, "--test-scheduled",
     "--var", `GITHUB_API:${fake}`, "--var", "GITHUB_TOKEN:test-token",
+    "--var", `DISCORD_WEBHOOK:${fake}/discord`,
   ], { cwd: CWD, stdio: process.env.DEBUG ? "inherit" : "ignore" });
   for (let attempt = 0; ; attempt++) {
     try {
@@ -229,6 +241,30 @@ test("a new player counts and is listed before any sync", async () => {
   assert.deepEqual(listed[0], player(300, "AAFIRST"));
   await submit([player(300, "AARENAMED")]);
   assert.equal((await stats()).total, total + 1);
+  await sync();
+});
+
+test("Discord hears about new players once, not renamed, known or removed ones", async () => {
+  const batch = Array.from({ length: 50 }, (_, n) => player(500 + n));
+  const about = (number) => alerts.filter((alert) => alert.join().includes(player(number).user_id));
+  const heard = async (number) => {
+    for (let tries = 0; about(number).length === 0 && tries < 50; tries++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  };
+  await submit(batch);
+  await heard(549);
+  const start = alerts.length;
+  await submit(batch);
+  await submit([player(500, "RENAMED"), player(201)]);
+  slowDownNextAlert = true;
+  await submit([player(600), player(601)]);
+  await heard(601);
+
+  assert.deepEqual(alerts.slice(start), [600, 601].map((n) => [`NAME${n} \`${player(n).user_id}\``]));
+  assert.ok(batch.every((_, n) => about(500 + n).length === 1));
+  assert.equal(about(500)[0].length, 5);
+  assert.equal(about(201).length, 1);
   await sync();
 });
 

@@ -1,5 +1,6 @@
 import { exportPlayers, findPlayer, listPlayers, savePlayers, siteStats } from "./players.js";
 import { publish } from "./github.js";
+import { announce } from "./discord.js";
 
 const SITE = "https://playerdb.cmods.lol";
 const MAX_BODY_BYTES = 16 * 1024;
@@ -45,7 +46,7 @@ function readableRecords(players) {
   return [...names].map(([id, name]) => ({ id, name }));
 }
 
-async function receiveSubmission(request, env) {
+async function receiveSubmission(request, env, context) {
   if (await overLimit(env.SUBMIT_LIMIT, request)) return refuse(429, "Too many submissions.", 60);
 
   const length = Number(request.headers.get("Content-Length"));
@@ -62,13 +63,14 @@ async function receiveSubmission(request, env) {
   }
 
   const records = readableRecords(players);
-  const changed = await savePlayers(env.DB, records, {
+  const saved = await savePlayers(env.DB, records, {
     contributor: body.contributor_id,
     sender: sender(request),
     day: today(),
   });
-  if (changed === null) return refuse(429, "Daily limit reached.", 3600);
-  return reply({ accepted: records.length, rejected: players.length - records.length, changed });
+  if (saved === null) return refuse(429, "Daily limit reached.", 3600);
+  if (saved.added.length > 0) context.waitUntil(announce(env, saved.added));
+  return reply({ accepted: records.length, rejected: players.length - records.length, changed: saved.changed });
 }
 
 async function sendPage(env, params) {
@@ -108,7 +110,9 @@ async function answer(request, env, context) {
   const url = new URL(request.url);
   const { pathname } = url;
 
-  if (request.method === "POST" && pathname === "/api/submissions") return receiveSubmission(request, env);
+  if (request.method === "POST" && pathname === "/api/submissions") {
+    return receiveSubmission(request, env, context);
+  }
   if (request.method !== "GET") return refuse(405, "Method not allowed.");
   if (url.hostname.endsWith(".workers.dev")) return Response.redirect(SITE + pathname + url.search, 301);
 

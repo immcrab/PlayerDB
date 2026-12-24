@@ -50,7 +50,7 @@ before 1.3.0 start without asking. While contributing is on:
 
 | Data | Where it goes |
 | --- | --- |
-| Player ID and username of other players in public lobbies | Sent to the server, then published here |
+| Player ID and username of other players in public lobbies | Sent to the server, then published here. New players are also posted to Discord |
 | A random contributor ID made by the mod | Kept on the server to count contributors, never published |
 | Your IP address | Kept on the server until the next day for the daily limit, never published |
 
@@ -58,7 +58,7 @@ Your own player ID, lobby codes, times, voice and position are not collected. Pr
 wait in `PlayerDB.pending.json` while you are offline. Turning PlayerDB off deletes the ones that were not sent.
 
 **To have a record removed**, open an issue with the player ID. It is deleted and blocked from being added again.
-Older commits still contain it unless the repository history is rewritten.
+Older commits still contain it unless the repository history is rewritten, and so do Discord alerts until they are deleted.
 
 ## API
 
@@ -120,7 +120,9 @@ Needs Node.js 22 or newer and a Cloudflare account.
    Put the printed `database_id` into `wrangler.jsonc`, and set `GITHUB_REPO` to your repository
    and `GITHUB_AUTHOR` to the public name and email for the database commits.
 3. Run `npm run deploy`, then `npx wrangler secret put GITHUB_TOKEN` and paste the token.
-4. Change `routes` in `wrangler.jsonc` and `SITE` in `src/index.js` to your domain, set `PlayerDbServer` in
+4. Optional: to post new players to a Discord channel, run `npx wrangler secret put DISCORD_WEBHOOK` and paste the
+   channel's webhook URL.
+5. Change `routes` in `wrangler.jsonc` and `SITE` in `src/index.js` to your domain, set `PlayerDbServer` in
    `mod/Plugin.cs` to the same address, and build the mod.
 
 Remove a player:
