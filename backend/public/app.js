@@ -1,6 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const PLACEHOLDERS = { username: "Start of a username", user_id: "Start of a player ID" };
 
+// Same date as terms.html. Changing it asks every visitor to agree again.
+const TERMS_DATE = "2026-12-23";
+
+const agreement = $("agreement");
 const query = $("query");
 const rows = $("rows");
 const scroller = $("scroller");
@@ -86,5 +90,33 @@ $("by").addEventListener("change", (event) => {
   restart();
 });
 
-loadStats().catch(() => { $("updated").textContent = "unavailable"; });
-restart();
+function enter() {
+  document.querySelector("main").hidden = false;
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  loadStats().catch(() => { $("updated").textContent = "unavailable"; });
+  restart();
+}
+
+function hasAgreed() {
+  try {
+    return localStorage.getItem("agreedTerms") === TERMS_DATE;
+  } catch {
+    return false;
+  }
+}
+
+agreement.addEventListener("submit", () => {
+  try {
+    localStorage.setItem("agreedTerms", TERMS_DATE);
+  } catch {
+    // Storage is blocked, so the next visit asks again.
+  }
+  enter();
+});
+// Escape closes a dialog without agreeing.
+agreement.addEventListener("close", () => {
+  if (document.querySelector("main").hidden) agreement.showModal();
+});
+
+if (hasAgreed()) enter();
+else agreement.showModal();

@@ -27,7 +27,8 @@ Each record holds two fields, and each `user_id` appears once:
 You need Gorilla Tag for PC and [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64). Nothing else.
 
 1. Install BepInEx into the Gorilla Tag folder and start the game once.
-2. Download `PlayerDB.zip` from [Releases](https://github.com/immcrab/PlayerDB/releases/latest).
+2. Read the [terms](https://playerdb.cmods.lol/terms). If you agree, download `PlayerDB.zip` from
+   [Releases](https://github.com/immcrab/PlayerDB/releases/latest).
 3. Unzip it into the Gorilla Tag folder. You should get `BepInEx/plugins/PlayerDB/PlayerDB.dll`.
 4. Start the game. A panel opens on the **desktop window**, not inside the headset. Read it and press **I agree** to
    turn PlayerDB on. Until then nothing is collected or sent.

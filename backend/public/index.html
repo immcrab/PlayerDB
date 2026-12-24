@@ -25,7 +25,22 @@
     </div>
   </header>
 
-  <main class="page">
+  <noscript><p class="page">Turn on JavaScript to agree to the <a href="/terms">terms</a> and use PlayerDB.</p></noscript>
+
+  <dialog id="agreement" class="warning" aria-labelledby="agreement-title">
+    <form method="dialog">
+      <h2 id="agreement-title">Agree before you continue</h2>
+      <p><strong>The PlayerDB mod can get you banned from Gorilla Tag, temporarily or permanently.</strong> It is unofficial,
+        Another Axiom has not approved it, and you use it at your own risk.</p>
+      <p>Don't use PlayerDB or its data to harass, track or identify anyone.</p>
+      <p><label><input type="checkbox" required> I have read and agree to the <a href="/terms">terms and privacy</a>. I am at
+        least 13, and if I am under 18, my parent or guardian agrees too.</label></p>
+      <p><button class="download">Agree and continue</button></p>
+      <p>Don't agree? Close this page. You can still <a href="/terms#removal">ask to be taken off the list</a>.</p>
+    </form>
+  </dialog>
+
+  <main class="page" hidden>
     <section id="players" aria-labelledby="players-title">
       <h1 id="players-title">Gorilla Tag player IDs</h1>
       <p>Everyone that people running the mod have shared a public lobby with.</p>

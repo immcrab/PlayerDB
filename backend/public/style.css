@@ -79,6 +79,10 @@ code { color: var(--text); }
 .terms li { margin-bottom: 0.3rem; }
 .warning { margin-top: 1.2rem; padding: 0.9rem 1.1rem 0.3rem; border: 2px solid var(--text); background: var(--list); }
 .warning h2 { margin-top: 0; }
+main[hidden] { display: none; }
+#agreement { max-width: min(34rem, calc(100% - 2rem)); margin: auto; color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / 0.75); }
+button.download { border: 0; font: inherit; font-weight: bold; cursor: pointer; }
 
 footer { padding-block: 2.5rem 1.5rem; color: var(--dim); font-size: 0.857rem; }
 footer p { margin: 0 0 0.3rem; }
