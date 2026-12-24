@@ -128,6 +128,7 @@ test("overlapping contributors produce the union, sorted", async () => {
   assert.deepEqual(published(), [player(1), player(2), player(3), player(4)]);
   assert.equal(github.file("database/players.csv"),
     "user_id,username\n" + [1, 2, 3, 4].map((n) => `${player(n).user_id},NAME${n}\n`).join(""));
+  assert.match(github.objects.get(github.head).author.email, /@users\.noreply\.github\.com$/);
 });
 
 test("no commit when nothing changed", async () => {

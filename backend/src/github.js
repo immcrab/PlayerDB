@@ -47,6 +47,8 @@ async function commitFiles(env, files) {
     message: `Update database: ${files.total} players`,
     tree: newTree,
     parents: [parent],
+    // Without this, GitHub shows the token owner's own email. The committer defaults to the author.
+    author: env.GITHUB_AUTHOR,
   });
   await github(env, "PATCH", `refs/${branch}`, { sha: commit.sha, force: false });
 }

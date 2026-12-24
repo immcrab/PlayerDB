@@ -116,7 +116,8 @@ Needs Node.js 22 or newer and a Cloudflare account.
    npx wrangler d1 create playerdb
    ```
 
-   Put the printed `database_id` into `wrangler.jsonc`, and set `GITHUB_REPO` to your repository.
+   Put the printed `database_id` into `wrangler.jsonc`, and set `GITHUB_REPO` to your repository
+   and `GITHUB_AUTHOR` to the public name and email for the database commits.
 3. Run `npm run deploy`, then `npx wrangler secret put GITHUB_TOKEN` and paste the token.
 4. Change `routes` in `wrangler.jsonc` and `SITE` in `src/index.js` to your domain, set `PlayerDbServer` in
    `mod/Plugin.cs` to the same address, and build the mod.
