@@ -72,6 +72,14 @@ dt { overflow-wrap: anywhere; }
 dd { margin: 0; color: var(--dim); }
 code { color: var(--text); }
 
+.terms { display: block; max-width: 48rem; }
+.terms h2 { margin-top: 1.6rem; }
+.terms h3 { margin: 1rem 0 0.35rem; font-size: 1em; }
+.terms ul { padding-left: 1.3rem; list-style: disc; }
+.terms li { margin-bottom: 0.3rem; }
+.warning { margin-top: 1.2rem; padding: 0.9rem 1.1rem 0.3rem; border: 2px solid var(--text); background: var(--list); }
+.warning h2 { margin-top: 0; }
+
 footer { padding-block: 2.5rem 1.5rem; color: var(--dim); font-size: 0.857rem; }
 footer p { margin: 0 0 0.3rem; }
 

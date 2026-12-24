@@ -15,6 +15,13 @@ Each record holds two fields, and each `user_id` appears once:
 {"user_id":"A1B2C3D4E5F60718","username":"MONKE"}
 ```
 
+> [!WARNING]
+> **Using this mod can get you banned from Gorilla Tag, temporarily or permanently.** Another Axiom has not approved it.
+> Their [mod policy](https://www.gorillatagvr.com/fan-content-mod-policy) says mods may not use their own or third-party
+> servers, and their [terms](https://gorillatagvr.com/tos/) prohibit collecting other players' personal information
+> without permission. You use it at your own risk. By using PlayerDB you agree to the
+> [terms and privacy](https://playerdb.cmods.lol/terms).
+
 ## Install the mod
 
 You need Gorilla Tag for PC and [BepInEx 5](https://github.com/BepInEx/BepInEx/releases) (x64). Nothing else.
@@ -22,10 +29,11 @@ You need Gorilla Tag for PC and [BepInEx 5](https://github.com/BepInEx/BepInEx/r
 1. Install BepInEx into the Gorilla Tag folder and start the game once.
 2. Download `PlayerDB.zip` from [Releases](https://github.com/immcrab/PlayerDB/releases/latest).
 3. Unzip it into the Gorilla Tag folder. You should get `BepInEx/plugins/PlayerDB/PlayerDB.dll`.
-4. Start the game and join a lobby. That is all: the mod shares the players you meet from then on.
+4. Start the game. A panel opens on the **desktop window**, not inside the headset. Read it and press **I agree** to
+   turn PlayerDB on. Until then nothing is collected or sent.
+5. Join a public lobby. The mod shares the players you meet from then on.
 
-On the first start a panel on the **desktop window**, not inside the headset, says that contributing is on. Press
-**F8** to open it again. It shows the server status, the number of records waiting and sent, and buttons to clear
+Press **F8** to open the panel again. It shows the server status, the number of records waiting and sent, and buttons to clear
 unsent records or turn PlayerDB off.
 
 If no panel appears, set `HideManagerGameObject = true` in `BepInEx/config/BepInEx.cfg` and check
@@ -36,7 +44,8 @@ To uninstall, delete `BepInEx/plugins/PlayerDB`, `BepInEx/config/com.playerdb.go
 
 ## What is collected
 
-**Installing the mod turns contributing on.** While it is on:
+**Nothing is collected until you agree in the mod's panel.** If the terms change in an update, it asks again. Versions
+before 1.3.0 start without asking. While contributing is on:
 
 | Data | Where it goes |
 | --- | --- |
@@ -126,7 +135,7 @@ redistributed.
 
 ```
 mod/package.ps1
-gh release create v1.2.0 dist/PlayerDB.zip --title "PlayerDB 1.2.0"
+gh release create v1.3.0 dist/PlayerDB.zip --title "PlayerDB 1.3.0"
 ```
 
 Change the version in both `mod/PlayerDB.csproj` and `mod/Plugin.cs`.
@@ -143,4 +152,9 @@ offline handling and uploads. Add `-- http://localhost:8787` to also send two te
 
 ## License
 
-[MIT](LICENSE). This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift.
+The code is under the [MIT License](LICENSE). Using the mod, website, API and database is covered by the
+[terms and privacy](https://playerdb.cmods.lol/terms), kept in [`backend/public/terms.html`](backend/public/terms.html).
+
+This product is not affiliated with Another Axiom Inc. or its videogames Gorilla Tag and Orion Drift and is not endorsed
+or otherwise sponsored by Another Axiom. Portions of the materials contained herein are property of Another Axiom. ©2021
+Another Axiom Inc.
